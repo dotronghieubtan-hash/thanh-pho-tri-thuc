@@ -1,0 +1,1963 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thành Phố Tri Thức — Web Game Nhập Vai 3D THCS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <style>
+    :root {
+      --bg-navy: #141933;
+      --bg-card: #1d2547;
+      --bg-panel: #25305c;
+      --bg-light: #f8fafc;
+      --border-soft: rgba(148, 163, 184, 0.24);
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --text-dark: #0f172a;
+      --gold: #f59e0b;
+      --emerald: #10b981;
+      --coral: #ef4444;
+      --violet: #8b5cf6;
+      --cyan: #06b6d4;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Nunito', sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #1f2954 0%, var(--bg-navy) 62%, #0c1024 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Top HUD */
+    .top-hud {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 18px;
+      background: rgba(15, 20, 44, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 900;
+      font-size: 1.05rem;
+      color: #fde68a;
+      letter-spacing: 0.3px;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.86rem;
+      font-weight: 800;
+    }
+
+    .hud-pill.gold {
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    .hud-pill.emerald {
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    .xp-wrap {
+      width: 110px;
+      height: 9px;
+      background: rgba(15, 23, 42, 0.8);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .xp-fill {
+      height: 100%;
+      width: 30%;
+      background: linear-gradient(90deg, #10b981, #34d399);
+      transition: width 0.3s ease;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+      color: #fff;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-soft);
+      box-shadow: 0 3px 0 rgba(8, 12, 28, 0.75);
+    }
+
+    .btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(8, 12, 28, 0.75);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: rgba(110, 231, 183, 0.5);
+      box-shadow: 0 4px 0 #064e3b;
+      color: #ffffff;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      border-color: rgba(253, 230, 138, 0.5);
+      box-shadow: 0 4px 0 #78350f;
+      color: #111827;
+    }
+
+    .btn-violet {
+      background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+      border-color: rgba(221, 214, 254, 0.45);
+      box-shadow: 0 4px 0 #4c1d95;
+    }
+
+    .btn-coral {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      border-color: rgba(254, 202, 202, 0.45);
+      box-shadow: 0 4px 0 #7f1d1d;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      border-radius: 10px;
+    }
+
+    /* Navigation tabs inside world */
+    .nav-bar {
+      display: none;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 18px 0;
+      max-width: 1380px;
+      margin: 0 auto;
+    }
+
+    .nav-bar.active {
+      display: flex;
+    }
+
+    .nav-tab {
+      padding: 8px 16px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border-soft);
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .nav-tab.active {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      border-color: #93c5fd;
+    }
+
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 16px 18px 36px;
+    }
+
+    /* Screen 1: Cổng Khởi Hành */
+    #screen-gate {
+      display: grid;
+      grid-template-columns: minmax(320px, 1.05fr) minmax(320px, 1fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(35, 45, 86, 0.92), rgba(22, 29, 58, 0.96));
+      border: 1px solid var(--border-soft);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-title {
+      font-size: 1.12rem;
+      font-weight: 900;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .preview-stage {
+      position: relative;
+      width: 100%;
+      height: 410px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #2c3e75 0%, #121730 78%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .stage-overlay-note {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      right: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(12, 16, 36, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      color: #e2e8f0;
+    }
+
+    .glb-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 11px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(13, 18, 38, 0.85);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .class-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .class-card {
+      text-align: left;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(15, 21, 45, 0.78);
+      border: 2px solid rgba(148, 163, 184, 0.22);
+      cursor: pointer;
+      color: #f8fafc;
+      transition: all 0.15s ease;
+    }
+
+    .class-card.selected {
+      border-color: #34d399;
+      background: rgba(16, 185, 129, 0.16);
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.22);
+    }
+
+    .class-name {
+      font-weight: 900;
+      font-size: 0.95rem;
+      margin-bottom: 4px;
+    }
+
+    .class-desc {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      line-height: 1.35;
+    }
+
+    /* World 3D Screen */
+    #screen-world {
+      display: none;
+    }
+
+    #screen-world.active {
+      display: block;
+    }
+
+    .world-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .world-canvas-box {
+      position: relative;
+      width: 100%;
+      height: 540px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border-soft);
+      background: #0d1329;
+    }
+
+    .radar-box {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 132px;
+      height: 132px;
+      border-radius: 16px;
+      background: rgba(10, 15, 34, 0.84);
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .zone-banner {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(12, 16, 36, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      font-weight: 800;
+    }
+
+    .encounter-bar {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(12, 16, 36, 0.9);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 14px;
+      padding: 10px 14px;
+    }
+
+    .side-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .equip-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .equip-slot {
+      background: rgba(14, 20, 42, 0.85);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+    }
+
+    .equip-slot strong {
+      display: block;
+      color: #93c5fd;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+    }
+
+    .quest-item {
+      background: rgba(14, 20, 42, 0.78);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 8px;
+      font-size: 0.83rem;
+    }
+
+    /* Shop & Sub-views */
+    .subview {
+      display: none;
+    }
+
+    .subview.active {
+      display: block;
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .shop-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(290px, 1fr);
+      gap: 16px;
+    }
+
+    .items-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .item-card {
+      background: rgba(15, 22, 46, 0.88);
+      border: 1px solid var(--border-soft);
+      border-radius: 15px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .rarity-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
+
+    .r-common { background: rgba(148, 163, 184, 0.22); color: #e2e8f0; }
+    .r-rare { background: rgba(59, 130, 246, 0.25); color: #93c5fd; }
+    .r-epic { background: rgba(168, 85, 247, 0.28); color: #e9d5ff; }
+
+    /* Battle Modal */
+    .battle-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(7, 10, 24, 0.86);
+      backdrop-filter: blur(6px);
+    }
+
+    .battle-modal.active {
+      display: flex;
+    }
+
+    .battle-box {
+      width: 100%;
+      max-width: 820px;
+      background: linear-gradient(180deg, #1e2752, #121833);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .arena-stage {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      background: radial-gradient(circle at center, rgba(59, 130, 246, 0.22), rgba(11, 15, 34, 0.92));
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .fighter-card {
+      text-align: center;
+    }
+
+    .fighter-avatar {
+      font-size: 2.6rem;
+      margin-bottom: 4px;
+    }
+
+    .hp-bar {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      margin-top: 6px;
+    }
+
+    .hp-fill.hero {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #10b981, #34d399);
+      transition: width 0.25s ease;
+    }
+
+    .hp-fill.enemy {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ef4444, #f97316);
+      transition: width 0.25s ease;
+    }
+
+    .q-card {
+      background: var(--bg-light);
+      color: var(--text-dark);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      font-weight: 800;
+      font-size: 1rem;
+    }
+
+    .opts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .opt-btn {
+      text-align: left;
+      padding: 11px 14px;
+      border-radius: 13px;
+      background: #24305e;
+      color: #fff;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .opt-btn:hover {
+      background: #2f3f7a;
+    }
+
+    .explain-box {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(14, 165, 233, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    .explain-box.active {
+      display: block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    th {
+      color: #93c5fd;
+      font-weight: 900;
+    }
+
+    @media (max-width: 900px) {
+      #screen-gate,
+      .world-layout,
+      .shop-layout {
+        grid-template-columns: 1fr;
+      }
+      .opts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- TOP HUD -->
+  <header class="top-hud">
+    <div class="hud-group">
+      <div class="brand-badge">🏙️ THÀNH PHỐ TRI THỨC 3D</div>
+      <div class="hud-pill">⚔️ <span id="hud-name">Chiến Binh</span> (<span id="hud-class">Chiến Binh Kỷ Luật</span>)</div>
+      <div class="hud-pill emerald">
+        Lv.<span id="hud-lv">1</span>
+        <div class="xp-wrap"><div id="hud-xp-bar" class="xp-fill"></div></div>
+      </div>
+      <div class="hud-pill gold">🪙 <span id="hud-gold">250</span> Xu</div>
+      <div class="hud-pill">🔥 Combo: <span id="hud-combo">0</span></div>
+    </div>
+
+    <div class="hud-group">
+      <button class="btn btn-sm btn-violet" onclick="document.getElementById('glb-file-input').click()">
+        📂 Nạp Nhân Vật 3D (.glb)
+      </button>
+      <button class="btn btn-sm" onclick="rotateLoadedModel('pitch')" title="Xoay dựng đứng mô hình">↕ Dựng đứng</button>
+      <button class="btn btn-sm" onclick="rotateLoadedModel('yaw')" title="Xoay hướng mặt nhân vật">🔄 Xoay mặt</button>
+      <button class="btn btn-sm btn-gold" onclick="openGate()">🏠 Cổng Khởi Hành</button>
+    </div>
+    <input type="file" id="glb-file-input" accept=".glb,.gltf" style="display:none" />
+  </header>
+
+  <!-- NAVIGATION BAR WHEN IN WORLD -->
+  <nav id="main-nav" class="nav-bar">
+    <button class="nav-tab active" data-view="world" onclick="switchView('world')">🗺️ Không Gian 3D</button>
+    <button class="nav-tab" data-view="shop" onclick="switchView('shop')">🛡️ Cửa Hàng 6 Trang Bị</button>
+    <button class="nav-tab" data-view="leaderboard" onclick="switchView('leaderboard')">🏆 Bảng Xếp Hạng</button>
+    <button class="nav-tab" data-view="teacher" onclick="switchView('teacher')">👩‍🏫 Góc Giáo Viên</button>
+  </nav>
+
+  <main class="container">
+    <!-- MÀN HÌNH 1: CỔNG KHỞ HÀNH -->
+    <section id="screen-gate">
+      <div class="card">
+        <div class="card-title">
+          <span>🎭 Sân Khấu Nhân Vật 3D</span>
+          <span id="glb-status-badge" class="hud-pill" style="font-size:0.76rem;">Đang kiểm tra ./assets/knight.glb...</span>
+        </div>
+
+        <div id="preview-stage" class="preview-stage">
+          <div class="stage-overlay-note">
+            <span id="preview-caption">Mặc định tự tải <code>./assets/knight.glb</code> khi chạy online hoặc bấm Nạp .glb từ máy.</span>
+            <span>Kéo chuột để xoay góc nhìn</span>
+          </div>
+        </div>
+
+        <div class="glb-toolbar">
+          <button class="btn btn-violet btn-sm" onclick="document.getElementById('glb-file-input').click()">
+            📂 Chọn tệp .glb từ máy tính
+          </button>
+          <button class="btn btn-sm" onclick="rotateLoadedModel('pitch')">↕ Dựng đứng (X -90°)</button>
+          <button class="btn btn-sm" onclick="rotateLoadedModel('yaw')">🔄 Xoay mặt (Y +90°)</button>
+          <button class="btn btn-sm" onclick="resetModelTransform()">📐 Căn lại chuẩn</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📝 Thiết Lập Chiến Binh THCS</span></div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="input-hero-name">Tên Chiến Binh</label>
+            <input id="input-hero-name" type="text" value="Hiệp Sĩ Tri Thức" maxlength="24" />
+          </div>
+          <div class="field">
+            <label for="input-class-room">Lớp học</label>
+            <select id="input-class-room">
+              <option value="Lớp 7/10">Lớp 7/10</option>
+              <option value="Lớp 6/1">Lớp 6/1</option>
+              <option value="Lớp 8/2">Lớp 8/2</option>
+              <option value="Lớp 9/1">Lớp 9/1</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field" style="margin-bottom:12px;">
+          <label>Chọn Hệ Nhân Vật (Class)</label>
+        </div>
+
+        <div id="class-list" class="class-grid"></div>
+
+        <button class="btn btn-primary" style="width:100%; padding:12px; font-size:1rem;" onclick="enterWorld()">
+          🚀 BƯỚC VÀO THÀNH PHỐ TRI THỨC
+        </button>
+      </div>
+    </section>
+
+    <!-- MÀN HÌNH 2: KHÔNG GIAN GIẢ LẬP 3D -->
+    <section id="screen-world" class="subview">
+      <div class="world-layout">
+        <div class="card" style="padding:12px;">
+          <div id="world-canvas-box" class="world-canvas-box">
+            <div id="zone-banner" class="zone-banner">
+              📍 Quảng Trường Trung Tâm — Dùng WASD / Phím mũi tên hoặc Click mặt đất để di chuyển
+            </div>
+
+            <div class="radar-box">
+              <canvas id="radar-canvas" width="132" height="132"></canvas>
+            </div>
+
+            <div class="encounter-bar">
+              <div>
+                <div style="font-weight:900; font-size:0.92rem;" id="target-monster-label">
+                  👾 Tiến lại gần quái vật ở 4 khu vực môn học và nhấn E (hoặc bấm Khiêu chiến)
+                </div>
+                <div style="font-size:0.78rem; color:#cbd5e1;">
+                  Phím: <b>WASD / Mũi tên</b> di chuyển • <b>Space</b> nhảy • <b>E</b> đấu quái • <b>Kéo chuột phải</b> xoay camera
+                </div>
+              </div>
+              <button id="btn-fight-near" class="btn btn-coral" onclick="startBattleWithNearest()">
+                ⚔️ Khiêu Chiến (E)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="side-stack">
+          <div class="card">
+            <div class="card-title">
+              <span>🛡️ Trang Bị Đang Mặc (6 Món)</span>
+              <span id="stat-summary" style="font-size:0.78rem; color:#6ee7b7;">ATK: 25 • HP: 120</span>
+            </div>
+            <div id="equipped-slots-grid" class="equip-grid"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span>🎯 Nhiệm Vụ Rèn Luyện</span></div>
+            <div id="quest-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÀN HÌNH 3: CỬA HÀNG 6 TRANG BỊ -->
+    <section id="screen-shop" class="subview">
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-title">
+          <span>🛒 Cửa Hàng Trang Bị Thành Phố Tri Thức</span>
+          <span class="hud-pill gold">🪙 Số dư: <span id="shop-gold">250</span> Xu</span>
+        </div>
+        <div id="shop-filters" class="filter-row"></div>
+      </div>
+
+      <div class="shop-layout">
+        <div id="shop-items-grid" class="items-grid"></div>
+        <div class="card">
+          <div class="card-title"><span>🔍 Chi Tiết & Chỉ Số Chiến Binh</span></div>
+          <div id="hero-stats-detail" style="font-size:0.9rem; line-height:1.7; color:#e2e8f0;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÀN HÌNH 4: BẢNG XẾP HẠNG -->
+    <section id="screen-leaderboard" class="subview">
+      <div class="card">
+        <div class="card-title"><span>🏆 Bảng Xếp Hạng Chiến Binh Tri Thức</span></div>
+        <table>
+          <thead>
+            <tr>
+              <th>Hạng</th>
+              <th>Chiến Binh</th>
+              <th>Lớp</th>
+              <th>Hệ</th>
+              <th>Cấp độ</th>
+              <th>Điểm Tri Thức</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- MÀN HÌNH 5: GÓC GIÁO VIÊN -->
+    <section id="screen-teacher" class="subview">
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-title"><span>👩‍🏫 Góc Giáo Viên — Thêm Câu Hỏi Chiến Đấu</span></div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Môn học / Khu vực</label>
+            <select id="q-subject">
+              <option value="Tin học">Tin học (Đảo Tin Học)</option>
+              <option value="Toán">Toán (Thung Lũng Toán Học)</option>
+              <option value="Khoa học tự nhiên">Khoa học tự nhiên (Phòng Thí Nghiệm)</option>
+              <option value="Ngữ văn">Ngữ văn (Đấu Trường Vương Quốc)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Đáp án đúng</label>
+            <select id="q-correct">
+              <option value="0">Đáp án A</option>
+              <option value="1">Đáp án B</option>
+              <option value="2">Đáp án C</option>
+              <option value="3">Đáp án D</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field" style="margin-bottom:10px;">
+          <label>Nội dung câu hỏi</label>
+          <input id="q-text" type="text" placeholder="Ví dụ: Thiết bị nào sau đây là thiết bị vào của máy tính?" />
+        </div>
+
+        <div class="form-grid">
+          <div class="field"><label>Đáp án A</label><input id="opt-0" type="text" placeholder="A..." /></div>
+          <div class="field"><label>Đáp án B</label><input id="opt-1" type="text" placeholder="B..." /></div>
+          <div class="field"><label>Đáp án C</label><input id="opt-2" type="text" placeholder="C..." /></div>
+          <div class="field"><label>Đáp án D</label><input id="opt-3" type="text" placeholder="D..." /></div>
+        </div>
+
+        <div class="field" style="margin-bottom:12px;">
+          <label>Mẹo giải nhanh / Kiến thức cốt lõi</label>
+          <input id="q-explain" type="text" placeholder="Giải thích ngắn gọn giúp học sinh hiểu bài..." />
+        </div>
+
+        <button class="btn btn-primary" onclick="addTeacherQuestion()">➕ Lưu Câu Hỏi Vào Đấu Trường</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📚 Ngân Hàng Câu Hỏi Hiện Tại (<span id="q-count">0</span> câu)</span></div>
+        <div id="teacher-q-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BATTLE MODAL -->
+  <div id="battle-modal" class="battle-modal">
+    <div class="battle-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong id="battle-title" style="font-size:1.05rem;">⚔️ Đấu Trường Tri Thức</strong>
+        <button class="btn btn-sm" onclick="closeBattle()">✖ Rời trận</button>
+      </div>
+
+      <div class="arena-stage">
+        <div class="fighter-card">
+          <div id="b-hero-icon" class="fighter-avatar">🛡️</div>
+          <div id="b-hero-name" style="font-weight:900;">Hiệp Sĩ Tri Thức</div>
+          <div style="font-size:0.8rem; color:#6ee7b7;">HP: <span id="b-hero-hp-text">120/120</span></div>
+          <div class="hp-bar"><div id="b-hero-hp-bar" class="hp-fill hero"></div></div>
+        </div>
+
+        <div style="text-align:center;">
+          <div style="font-size:1.4rem; font-weight:900; color:#fbbf24;">VS</div>
+          <div id="b-combo-badge" class="hud-pill" style="margin-top:6px;">🔥 Combo x0</div>
+        </div>
+
+        <div class="fighter-card">
+          <div id="b-enemy-icon" class="fighter-avatar">👾</div>
+          <div id="b-enemy-name" style="font-weight:900;">Bọ Virus Dữ Liệu</div>
+          <div style="font-size:0.8rem; color:#fca5a5;">HP: <span id="b-enemy-hp-text">100/100</span></div>
+          <div class="hp-bar"><div id="b-enemy-hp-bar" class="hp-fill enemy"></div></div>
+        </div>
+      </div>
+
+      <div id="b-question-text" class="q-card">Câu hỏi...</div>
+      <div id="b-options" class="opts-grid"></div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-sm btn-violet" onclick="useFiftyFifty()">🪄 Loại 2 đáp án sai (20 Xu)</button>
+          <button class="btn btn-sm btn-primary" onclick="useHealPotion()">🧪 Hồi 35 HP (25 Xu)</button>
+        </div>
+        <button id="btn-next-q" class="btn btn-sm btn-gold" style="display:none;" onclick="nextBattleQuestion()">
+          Câu tiếp theo ➔
+        </button>
+      </div>
+
+      <div id="b-explain" class="explain-box"></div>
+    </div>
+  </div>
+
+  <script>
+    const CLASSES = [
+      { id: 'warrior', name: 'Chiến Binh Kỷ Luật', icon: '🛡️', color: 0x3b82f6, atk: 24, hp: 130, expBonus: 0, goldBonus: 0, desc: 'Bền bỉ, chỉ số cân bằng, phù hợp giữ vững chuỗi rèn luyện mỗi ngày.' },
+      { id: 'mage', name: 'Pháp Sư Sáng Tạo', icon: '🔮', color: 0xa855f7, atk: 30, hp: 100, expBonus: 15, goldBonus: 0, desc: 'Tấn công mạnh theo chuỗi Combo và cộng thêm +15% EXP.' },
+      { id: 'cyber', name: 'Kỹ Sư Công Nghệ', icon: '🤖', color: 0x06b6d4, atk: 26, hp: 115, expBonus: 10, goldBonus: 10, desc: 'Tư duy sắc bén, cộng +10% EXP và +10% Xu Tri Thức.' },
+      { id: 'ranger', name: 'Hiệp Sĩ Tốc Độ', icon: '🏹', color: 0x10b981, atk: 27, hp: 110, expBonus: 5, goldBonus: 20, desc: 'Nhanh nhẹn, thưởng thêm +20% Xu khi chinh phục thử thách.' }
+    ];
+
+    const EQUIPMENT_CATALOG = [
+      { id: 'hat-1', slot: 'Nón', name: 'Mũ Tập Trung', rarity: 'common', price: 80, atk: 2, hp: 10, exp: 0, gold: 0 },
+      { id: 'hat-2', slot: 'Nón', name: 'Kính Phân Tích Dữ Liệu', rarity: 'rare', price: 180, atk: 5, hp: 20, exp: 8, gold: 0 },
+      { id: 'hat-3', slot: 'Nón', name: 'Vương Miện Tri Thức', rarity: 'epic', price: 340, atk: 9, hp: 35, exp: 15, gold: 10 },
+
+      { id: 'armor-1', slot: 'Áo', name: 'Áo Giáp Học Giả', rarity: 'common', price: 100, atk: 3, hp: 25, exp: 0, gold: 0 },
+      { id: 'armor-2', slot: 'Áo', name: 'Áo Choàng Tinh Thể', rarity: 'rare', price: 210, atk: 6, hp: 45, exp: 5, gold: 5 },
+      { id: 'armor-3', slot: 'Áo', name: 'Giáp Long Thần Tri Thức', rarity: 'epic', price: 380, atk: 12, hp: 75, exp: 12, gold: 12 },
+
+      { id: 'pants-1', slot: 'Quần', name: 'Quần Lữ Hành', rarity: 'common', price: 80, atk: 2, hp: 15, exp: 5, gold: 0 },
+      { id: 'pants-2', slot: 'Quần', name: 'Quần Chinh Phạt', rarity: 'rare', price: 175, atk: 5, hp: 25, exp: 12, gold: 5 },
+      { id: 'pants-3', slot: 'Quần', name: 'Hộ Thân Vệ Binh Số', rarity: 'epic', price: 320, atk: 8, hp: 40, exp: 20, gold: 10 },
+
+      { id: 'shoes-1', slot: 'Giày', name: 'Giày Thần Tốc', rarity: 'common', price: 90, atk: 2, hp: 10, exp: 0, gold: 10 },
+      { id: 'shoes-2', slot: 'Giày', name: 'Ủng Gió Lốc', rarity: 'rare', price: 190, atk: 5, hp: 20, exp: 5, gold: 18 },
+      { id: 'shoes-3', slot: 'Giày', name: 'Chiến Hài Thiên Thần', rarity: 'epic', price: 350, atk: 10, hp: 30, exp: 10, gold: 25 },
+
+      { id: 'neck-1', slot: 'Dây chuyền', name: 'Mặt Dây Ngọc Lam', rarity: 'common', price: 95, atk: 4, hp: 10, exp: 5, gold: 0 },
+      { id: 'neck-2', slot: 'Dây chuyền', name: 'Dây Chuyền Combo', rarity: 'rare', price: 200, atk: 8, hp: 15, exp: 10, gold: 8 },
+      { id: 'neck-3', slot: 'Dây chuyền', name: 'Ngọc Bội Trí Tuệ', rarity: 'epic', price: 360, atk: 14, hp: 25, exp: 18, gold: 15 },
+
+      { id: 'ring-1', slot: 'Nhẫn', name: 'Nhẫn Khởi Nguyên', rarity: 'common', price: 85, atk: 3, hp: 8, exp: 0, gold: 8 },
+      { id: 'ring-2', slot: 'Nhẫn', name: 'Nhẫn Thuật Toán', rarity: 'rare', price: 185, atk: 6, hp: 15, exp: 8, gold: 12 },
+      { id: 'ring-3', slot: 'Nhẫn', name: 'Nhẫn Chí Tôn Học Giả', rarity: 'epic', price: 350, atk: 11, hp: 25, exp: 15, gold: 20 }
+    ];
+
+    const ZONES = [
+      { id: 'it', name: 'Đảo Tin Học', subject: 'Tin học', x: -24, z: -22, color: 0x06b6d4, monster: 'Bọ Virus Dữ Liệu', icon: '👾', hp: 100, rewardGold: 80, rewardExp: 50 },
+      { id: 'math', name: 'Thung Lũng Toán Học', subject: 'Toán', x: 24, z: -22, color: 0xf59e0b, monster: 'Golem Đa Giác', icon: '🔷', hp: 110, rewardGold: 90, rewardExp: 55 },
+      { id: 'sci', name: 'Phòng Thí Nghiệm Khoa Học', subject: 'Khoa học tự nhiên', x: -24, z: 24, color: 0x10b981, monster: 'Slime Nguyên Tử', icon: '🧪', hp: 115, rewardGold: 95, rewardExp: 60 },
+      { id: 'boss', name: 'Đấu Trường Boss Vương Quốc', subject: 'Ngữ văn', x: 24, z: 24, color: 0xa855f7, monster: 'Rồng Tinh Thể Tri Thức', icon: '🐉', hp: 150, rewardGold: 140, rewardExp: 90 }
+    ];
+
+    const DEFAULT_QUESTIONS = [
+      { subject: 'Tin học', q: 'Thành phần nào thực hiện chức năng tính toán và điều khiển trong máy tính?', options: ['CPU', 'Bàn phím', 'Màn hình', 'Chuột máy tính'], correct: 0, explain: 'CPU (Bộ xử lý trung tâm) là bộ não điều khiển và thực hiện các phép tính.' },
+      { subject: 'Tin học', q: 'Mật khẩu mạnh nên có đặc điểm nào sau đây?', options: ['Dễ đoán như 123456', 'Kết hợp chữ hoa, chữ thường, số và ký tự đặc biệt', 'Trùng với ngày sinh', 'Dùng chung 1 mật khẩu cho mọi tài khoản'], correct: 1, explain: 'Kết hợp nhiều loại ký tự giúp tăng độ khó bị dò mật khẩu.' },
+      { subject: 'Toán', q: 'Giá trị của biểu thức 2³ + 12 : 4 bằng bao nhiêu?', options: ['11', '8', '14', '6'], correct: 0, explain: '2³ = 8 và 12 : 4 = 3; cộng lại được 8 + 3 = 11.' },
+      { subject: 'Khoa học tự nhiên', q: 'Quá trình cây xanh dùng ánh sáng mặt trời tạo chất hữu cơ gọi là gì?', options: ['Hô hấp', 'Quang hợp', 'Thoát hơi nước', 'Thẩm thấu'], correct: 1, explain: 'Quang hợp giúp cây tổng hợp chất hữu cơ và giải phóng khí oxygen.' },
+      { subject: 'Ngữ văn', q: 'Biện pháp tu từ so sánh thường dùng từ ngữ nào để liên kết?', options: ['Như, tựa, giống như...', 'Đảo ngược vị trí từ', 'Lặp lại một từ nhiều lần', 'Gọi sự vật bằng tên sự vật khác'], correct: 0, explain: 'So sánh thường dùng các từ so sánh như: như, tựa, giống như, hơn, kém...' }
+    ];
+
+    const state = {
+      name: 'Hiệp Sĩ Tri Thức',
+      classRoom: 'Lớp 7/10',
+      classId: 'warrior',
+      level: 1,
+      exp: 20,
+      gold: 250,
+      combo: 0,
+      wins: 0,
+      ownedItems: [],
+      equipped: { 'Nón': null, 'Áo': null, 'Quần': null, 'Giày': null, 'Dây chuyền': null, 'Nhẫn': null },
+      shopFilter: 'Tất cả',
+      questions: [...DEFAULT_QUESTIONS]
+    };
+
+    function getTotalStats() {
+      const cls = CLASSES.find(c => c.id === state.classId) || CLASSES[0];
+      let atk = cls.atk + (state.level - 1) * 3;
+      let hp = cls.hp + (state.level - 1) * 15;
+      let exp = cls.expBonus;
+      let gold = cls.goldBonus;
+
+      Object.values(state.equipped).forEach(itemId => {
+        if (!itemId) return;
+        const eq = EQUIPMENT_CATALOG.find(i => i.id === itemId);
+        if (eq) {
+          atk += eq.atk;
+          hp += eq.hp;
+          exp += eq.exp;
+          gold += eq.gold;
+        }
+      });
+
+      return { atk, hp, exp, gold, cls };
+    }
+
+    function updateHUD() {
+      const stats = getTotalStats();
+      const needExp = state.level * 100;
+      document.getElementById('hud-name').textContent = state.name;
+      document.getElementById('hud-class').textContent = stats.cls.name;
+      document.getElementById('hud-lv').textContent = state.level;
+      document.getElementById('hud-xp-bar').style.width = Math.min(100, Math.round((state.exp / needExp) * 100)) + '%';
+      document.getElementById('hud-gold').textContent = state.gold;
+      document.getElementById('hud-combo').textContent = state.combo;
+      document.getElementById('shop-gold').textContent = state.gold;
+      document.getElementById('stat-summary').textContent = `ATK: ${stats.atk} • HP: ${stats.hp}`;
+      renderEquippedSlots();
+      renderQuests();
+      renderLeaderboard();
+    }
+
+    function gainExpAndGold(addExp, addGold) {
+      const stats = getTotalStats();
+      const finalExp = Math.round(addExp * (1 + stats.exp / 100));
+      const finalGold = Math.round(addGold * (1 + stats.gold / 100));
+      state.exp += finalExp;
+      state.gold += finalGold;
+      while (state.exp >= state.level * 100) {
+        state.exp -= state.level * 100;
+        state.level += 1;
+      }
+      updateHUD();
+      return { finalExp, finalGold };
+    }
+
+    function renderClassCards() {
+      const box = document.getElementById('class-list');
+      box.innerHTML = CLASSES.map(c => `
+        <button type="button" class="class-card ${state.classId === c.id ? 'selected' : ''}" onclick="selectClass('${c.id}')">
+          <div class="class-name">${c.icon} ${c.name}</div>
+          <div class="class-desc">${c.desc}</div>
+        </button>
+      `).join('');
+    }
+
+    function selectClass(id) {
+      state.classId = id;
+      renderClassCards();
+      syncDefaultProceduralHeroColor();
+      updateHUD();
+    }
+
+    function openGate() {
+      document.getElementById('screen-gate').style.display = 'grid';
+      document.getElementById('screen-world').classList.remove('active');
+      document.getElementById('screen-shop').classList.remove('active');
+      document.getElementById('screen-leaderboard').classList.remove('active');
+      document.getElementById('screen-teacher').classList.remove('active');
+      document.getElementById('main-nav').classList.remove('active');
+      inWorld = false;
+    }
+
+    function enterWorld() {
+      const typedName = document.getElementById('input-hero-name').value.trim();
+      if (typedName) state.name = typedName;
+      state.classRoom = document.getElementById('input-class-room').value;
+
+      document.getElementById('screen-gate').style.display = 'none';
+      document.getElementById('main-nav').classList.add('active');
+      switchView('world');
+      updateHUD();
+    }
+
+    function switchView(viewName) {
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === viewName);
+      });
+      document.getElementById('screen-world').classList.toggle('active', viewName === 'world');
+      document.getElementById('screen-shop').classList.toggle('active', viewName === 'shop');
+      document.getElementById('screen-leaderboard').classList.toggle('active', viewName === 'leaderboard');
+      document.getElementById('screen-teacher').classList.toggle('active', viewName === 'teacher');
+
+      inWorld = (viewName === 'world');
+      if (viewName === 'world') {
+        attachHeroToScene(worldScene);
+        resizeWorldRenderer();
+      } else if (viewName === 'shop') {
+        renderShop();
+      } else if (viewName === 'leaderboard') {
+        renderLeaderboard();
+      } else if (viewName === 'teacher') {
+        renderTeacherQuestions();
+      }
+    }
+
+    // 6 Equipment Slots & Shop
+    const SLOTS = ['Nón', 'Áo', 'Quần', 'Giày', 'Dây chuyền', 'Nhẫn'];
+
+    function renderEquippedSlots() {
+      const grid = document.getElementById('equipped-slots-grid');
+      if (!grid) return;
+      grid.innerHTML = SLOTS.map(slot => {
+        const eqId = state.equipped[slot];
+        const eq = EQUIPMENT_CATALOG.find(i => i.id === eqId);
+        return `
+          <div class="equip-slot">
+            <strong>${slot}</strong>
+            <span>${eq ? eq.name : 'Chưa trang bị'}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderShop() {
+      const filterBox = document.getElementById('shop-filters');
+      const cats = ['Tất cả', ...SLOTS];
+      filterBox.innerHTML = cats.map(cat => `
+        <button class="btn btn-sm ${state.shopFilter === cat ? 'btn-gold' : ''}" onclick="setShopFilter('${cat}')">${cat}</button>
+      `).join('');
+
+      const list = state.shopFilter === 'Tất cả'
+        ? EQUIPMENT_CATALOG
+        : EQUIPMENT_CATALOG.filter(i => i.slot === state.shopFilter);
+
+      const grid = document.getElementById('shop-items-grid');
+      grid.innerHTML = list.map(item => {
+        const owned = state.ownedItems.includes(item.id);
+        const isEquip = state.equipped[item.slot] === item.id;
+        const rClass = item.rarity === 'epic' ? 'r-epic' : (item.rarity === 'rare' ? 'r-rare' : 'r-common');
+        const rLabel = item.rarity === 'epic' ? 'Sử Thi' : (item.rarity === 'rare' ? 'Hiếm' : 'Thường');
+
+        const bonuses = [
+          item.atk ? `+${item.atk} ATK` : '',
+          item.hp ? `+${item.hp} HP` : '',
+          item.exp ? `+${item.exp}% EXP` : '',
+          item.gold ? `+${item.gold}% Xu` : ''
+        ].filter(Boolean).join(' • ');
+
+        return `
+          <div class="item-card">
+            <div>
+              <span class="rarity-tag ${rClass}">${rLabel} • ${item.slot}</span>
+              <div style="font-weight:900; font-size:0.96rem; margin-bottom:4px;">${item.name}</div>
+              <div style="font-size:0.78rem; color:#93c5fd;">${bonuses}</div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+              <span style="font-weight:900; color:#fbbf24;">🪙 ${item.price}</span>
+              ${
+                isEquip
+                  ? `<button class="btn btn-sm btn-primary" disabled>Đang mặc</button>`
+                  : owned
+                    ? `<button class="btn btn-sm btn-primary" onclick="equipItem('${item.id}')">Mặc ngay</button>`
+                    : `<button class="btn btn-sm btn-gold" onclick="buyItem('${item.id}')">Mua</button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const st = getTotalStats();
+      document.getElementById('hero-stats-detail').innerHTML = `
+        <div><b>Chiến binh:</b> ${state.name} (${state.classRoom})</div>
+        <div><b>Hệ nhân vật:</b> ${st.cls.name}</div>
+        <div><b>Cấp độ:</b> Lv.${state.level} (${state.exp}/${state.level * 100} EXP)</div>
+        <hr style="border-color:rgba(255,255,255,0.12); margin:10px 0;" />
+        <div><b>Sức tấn công (ATK):</b> ${st.atk}</div>
+        <div><b>Máu tối đa (HP):</b> ${st.hp}</div>
+        <div><b>Thưởng EXP thêm:</b> +${st.exp}%</div>
+        <div><b>Thưởng Xu thêm:</b> +${st.gold}%</div>
+      `;
+    }
+
+    function setShopFilter(cat) {
+      state.shopFilter = cat;
+      renderShop();
+    }
+
+    function buyItem(id) {
+      const item = EQUIPMENT_CATALOG.find(i => i.id === id);
+      if (!item) return;
+      if (state.gold < item.price) {
+        alert('Bạn chưa đủ Xu Tri Thức! Hãy sang Đấu Trường 3D trả lời câu hỏi đánh quái để kiếm thêm Xu nhé.');
+        return;
+      }
+      state.gold -= item.price;
+      state.ownedItems.push(item.id);
+      state.equipped[item.slot] = item.id;
+      updateHUD();
+      renderShop();
+    }
+
+    function equipItem(id) {
+      const item = EQUIPMENT_CATALOG.find(i => i.id === id);
+      if (!item) return;
+      state.equipped[item.slot] = item.id;
+      updateHUD();
+      renderShop();
+    }
+
+    function renderQuests() {
+      const box = document.getElementById('quest-list');
+      if (!box) return;
+      const q1Done = state.wins >= 1;
+      const q2Done = state.combo >= 2;
+      const q3Done = state.level >= 2;
+
+      box.innerHTML = `
+        <div class="quest-item">
+          <div><b>1. Hạ gục quái vật tri thức</b> (${Math.min(state.wins, 1)}/1)</div>
+          <div style="font-size:0.76rem; color:#fcd34d;">${q1Done ? '✅ Đã hoàn thành' : '⏳ Tiến lại gần quái vật và nhấn E để chiến đấu'}</div>
+        </div>
+        <div class="quest-item">
+          <div><b>2. Đạt chuỗi Combo 2 câu đúng</b> (${Math.min(state.combo, 2)}/2)</div>
+          <div style="font-size:0.76rem; color:#fcd34d;">${q2Done ? '✅ Đã hoàn thành' : '⏳ Trả lời đúng liên tiếp trong Đấu Trường'}</div>
+        </div>
+        <div class="quest-item">
+          <div><b>3. Thăng cấp Chiến Binh lên Lv.2</b> (Hiện tại: Lv.${state.level})</div>
+          <div style="font-size:0.76rem; color:#fcd34d;">${q3Done ? '✅ Đã hoàn thành' : '⏳ Tích lũy đủ 100 EXP để lên cấp'}</div>
+        </div>
+      `;
+    }
+
+    function renderLeaderboard() {
+      const tbody = document.getElementById('leaderboard-body');
+      if (!tbody) return;
+      const st = getTotalStats();
+      const rows = [
+        { name: state.name, room: state.classRoom, cls: st.cls.name, lv: state.level, score: state.level * 120 + state.exp + state.wins * 80, isMe: true },
+        { name: 'Minh Khôi', room: 'Lớp 7/10', cls: 'Kỹ Sư Công Nghệ', lv: 3, score: 410 },
+        { name: 'Bảo Ngọc', room: 'Lớp 7/10', cls: 'Pháp Sư Sáng Tạo', lv: 2, score: 320 },
+        { name: 'Gia Huy', room: 'Lớp 7/10', cls: 'Hiệp Sĩ Tốc Độ', lv: 2, score: 265 }
+      ].sort((a, b) => b.score - a.score);
+
+      tbody.innerHTML = rows.map((r, idx) => `
+        <tr style="${r.isMe ? 'background:rgba(16,185,129,0.14);' : ''}">
+          <td><b>#${idx + 1}</b></td>
+          <td>${r.name} ${r.isMe ? '(Bạn)' : ''}</td>
+          <td>${r.room}</td>
+          <td>${r.cls}</td>
+          <td>Lv.${r.lv}</td>
+          <td><b>${r.score}</b></td>
+        </tr>
+      `).join('');
+    }
+
+    // Teacher Bank
+    function addTeacherQuestion() {
+      const subject = document.getElementById('q-subject').value;
+      const q = document.getElementById('q-text').value.trim();
+      const o0 = document.getElementById('opt-0').value.trim();
+      const o1 = document.getElementById('opt-1').value.trim();
+      const o2 = document.getElementById('opt-2').value.trim();
+      const o3 = document.getElementById('opt-3').value.trim();
+      const correct = parseInt(document.getElementById('q-correct').value, 10);
+      const explain = document.getElementById('q-explain').value.trim() || 'Ghi nhớ kiến thức trọng tâm của bài học.';
+
+      if (!q || !o0 || !o1 || !o2 || !o3) {
+        alert('Vui lòng nhập đầy đủ câu hỏi và cả 4 đáp án A, B, C, D.');
+        return;
+      }
+
+      state.questions.unshift({ subject, q, options: [o0, o1, o2, o3], correct, explain });
+      document.getElementById('q-text').value = '';
+      document.getElementById('opt-0').value = '';
+      document.getElementById('opt-1').value = '';
+      document.getElementById('opt-2').value = '';
+      document.getElementById('opt-3').value = '';
+      document.getElementById('q-explain').value = '';
+      renderTeacherQuestions();
+      alert('Đã thêm câu hỏi mới vào Đấu Trường!');
+    }
+
+    function renderTeacherQuestions() {
+      document.getElementById('q-count').textContent = state.questions.length;
+      const box = document.getElementById('teacher-q-list');
+      box.innerHTML = state.questions.map((item, i) => `
+        <div class="quest-item">
+          <div style="font-weight:900; color:#93c5fd;">[${item.subject}] Câu ${i + 1}: ${item.q}</div>
+          <div style="font-size:0.8rem; margin-top:4px;">Đáp án đúng: <b style="color:#6ee7b7;">${item.options[item.correct]}</b> • ${item.explain}</div>
+        </div>
+      `).join('');
+    }
+
+    // THREE.JS PREVIEW & 3D WORLD
+    let previewScene, previewCamera, previewRenderer, previewPivot;
+    let worldScene, worldCamera, worldRenderer, worldPivot;
+    let heroContainer = new THREE.Group();
+    let proceduralHeroGroup = null;
+    let customGLBRoot = null;
+    let glbMixer = null;
+    let glbActions = {};
+    let activeActionName = '';
+    let inWorld = false;
+    let isDraggingPreview = false;
+    let prevPointerX = 0;
+
+    let heroPos = new THREE.Vector3(0, 0, 8);
+    let moveTarget = null;
+    let velocityY = 0;
+    let keys = {};
+    let monsterMeshes = [];
+    let nearestZone = null;
+
+    function buildProceduralHero(colorHex) {
+      const g = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.4, metalness: 0.2 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xffd7ba, roughness: 0.6 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.3, metalness: 0.6 });
+
+      const legs = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.85, 0.55), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+      legs.position.y = 0.425;
+      legs.castShadow = true;
+      g.add(legs);
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.62, 1.15, 16), bodyMat);
+      torso.position.y = 1.4;
+      torso.castShadow = true;
+      g.add(torso);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.58, 20, 20), skinMat);
+      head.position.y = 2.48;
+      head.castShadow = true;
+      g.add(head);
+
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.26, 0.65), goldMat);
+      visor.position.set(0, 2.72, 0.05);
+      g.add(visor);
+
+      const sword = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.5, 0.06), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8, roughness: 0.2 }));
+      sword.position.set(0.85, 1.75, 0.25);
+      sword.rotation.z = -0.35;
+      g.add(sword);
+
+      return g;
+    }
+
+    function syncDefaultProceduralHeroColor() {
+      const cls = CLASSES.find(c => c.id === state.classId) || CLASSES[0];
+      if (proceduralHeroGroup) {
+        proceduralHeroGroup.traverse(obj => {
+          if (obj.isMesh && obj.material && obj.material.color && obj.geometry && obj.geometry.type === 'CylinderGeometry') {
+            obj.material.color.setHex(cls.color);
+          }
+        });
+      }
+    }
+
+    function initPreviewScene() {
+      const box = document.getElementById('preview-stage');
+      const w = box.clientWidth || 500;
+      const h = box.clientHeight || 410;
+
+      previewScene = new THREE.Scene();
+      previewCamera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+      previewCamera.position.set(0, 2.4, 6.2);
+      previewCamera.lookAt(0, 1.45, 0);
+
+      previewRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      previewRenderer.setSize(w, h);
+      previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      previewRenderer.shadowMap.enabled = true;
+      box.insertBefore(previewRenderer.domElement, box.firstChild);
+
+      previewScene.add(new THREE.AmbientLight(0xffffff, 0.95));
+      const dir = new THREE.DirectionalLight(0xfff7ed, 1.25);
+      dir.position.set(4, 8, 6);
+      dir.castShadow = true;
+      previewScene.add(dir);
+
+      const pad = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.1, 2.35, 0.25, 32),
+        new THREE.MeshStandardMaterial({ color: 0x253566, metalness: 0.4, roughness: 0.35 })
+      );
+      pad.position.y = -0.12;
+      pad.receiveShadow = true;
+      previewScene.add(pad);
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(1.7, 1.95, 32),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.02;
+      previewScene.add(ring);
+
+      previewPivot = new THREE.Group();
+      previewScene.add(previewPivot);
+
+      const cls = CLASSES.find(c => c.id === state.classId) || CLASSES[0];
+      proceduralHeroGroup = buildProceduralHero(cls.color);
+      heroContainer.add(proceduralHeroGroup);
+      previewPivot.add(heroContainer);
+
+      box.addEventListener('pointerdown', e => {
+        isDraggingPreview = true;
+        prevPointerX = e.clientX;
+      });
+      window.addEventListener('pointerup', () => { isDraggingPreview = false; });
+      window.addEventListener('pointermove', e => {
+        if (!isDraggingPreview || inWorld) return;
+        const dx = e.clientX - prevPointerX;
+        prevPointerX = e.clientX;
+        previewPivot.rotation.y += dx * 0.012;
+      });
+
+      tryAutoLoadOnlineGLB();
+    }
+
+    function applyLoadedGLBModel(gltf) {
+      if (customGLBRoot) {
+        heroContainer.remove(customGLBRoot);
+      }
+      if (proceduralHeroGroup) {
+        proceduralHeroGroup.visible = false;
+      }
+
+      const model = gltf.scene;
+      model.traverse(node => {
+        if (node.isMesh) {
+          node.castShadow = true;
+          node.receiveShadow = true;
+        }
+      });
+
+      const wrapper = new THREE.Group();
+      wrapper.add(model);
+
+      // Tự động nhận diện nếu mô hình bị nằm ngang do Z-up
+      const rawBox = new THREE.Box3().setFromObject(wrapper);
+      const rawSize = new THREE.Vector3();
+      rawBox.getSize(rawSize);
+      if (rawSize.z > rawSize.y * 1.15 && rawSize.y < 1.0) {
+        model.rotation.x = -Math.PI / 2;
+      }
+
+      // Chuẩn hóa chiều cao khoảng ~2.4 đơn vị và đặt chân chạm y = 0
+      wrapper.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(wrapper);
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      const scaleFactor = 2.35 / maxDim;
+      wrapper.scale.multiplyScalar(scaleFactor);
+
+      wrapper.updateMatrixWorld(true);
+      const scaledBox = new THREE.Box3().setFromObject(wrapper);
+      const scaledCenter = new THREE.Vector3();
+      scaledBox.getCenter(scaledCenter);
+      wrapper.position.x -= scaledCenter.x;
+      wrapper.position.z -= scaledCenter.z;
+      wrapper.position.y -= scaledBox.min.y;
+
+      customGLBRoot = wrapper;
+      heroContainer.add(customGLBRoot);
+
+      glbActions = {};
+      activeActionName = '';
+      if (gltf.animations && gltf.animations.length > 0) {
+        glbMixer = new THREE.AnimationMixer(customGLBRoot);
+        gltf.animations.forEach(clip => {
+          const action = glbMixer.clipAction(clip);
+          glbActions[clip.name.toLowerCase()] = action;
+        });
+        const firstKey = Object.keys(glbActions)[0];
+        if (firstKey) {
+          glbActions[firstKey].play();
+          activeActionName = firstKey;
+        }
+      } else {
+        glbMixer = null;
+      }
+
+      document.getElementById('glb-status-badge').textContent = '✅ Đã nạp mô hình 3D (.glb)';
+    }
+
+    function setHeroMovementAnimation(isMoving) {
+      if (!glbMixer || !Object.keys(glbActions).length) return;
+      const runKey = Object.keys(glbActions).find(k => k.includes('run') || k.includes('walk'));
+      const idleKey = Object.keys(glbActions).find(k => k.includes('idle')) || Object.keys(glbActions)[0];
+
+      if (isMoving && runKey && activeActionName !== runKey) {
+        Object.values(glbActions).forEach(a => a.stop());
+        glbActions[runKey].reset().play();
+        activeActionName = runKey;
+      } else if (!isMoving && idleKey && activeActionName !== idleKey && runKey) {
+        glbActions[runKey].paused = true;
+      } else if (isMoving && runKey && glbActions[runKey].paused) {
+        glbActions[runKey].paused = false;
+      }
+    }
+
+    function rotateLoadedModel(axis) {
+      const target = customGLBRoot || proceduralHeroGroup;
+      if (!target) return;
+      if (axis === 'pitch') {
+        target.rotation.x += Math.PI / 2;
+      } else {
+        target.rotation.y += Math.PI / 2;
+      }
+    }
+
+    function resetModelTransform() {
+      if (customGLBRoot) {
+        customGLBRoot.rotation.set(0, 0, 0);
+      }
+      if (proceduralHeroGroup) {
+        proceduralHeroGroup.rotation.set(0, 0, 0);
+      }
+      if (previewPivot) previewPivot.rotation.set(0, 0, 0);
+    }
+
+    function tryAutoLoadOnlineGLB() {
+      if (typeof THREE.GLTFLoader !== 'function') {
+        document.getElementById('glb-status-badge').textContent = '🎮 Nhân vật 3D sẵn sàng';
+        return;
+      }
+      const loader = new THREE.GLTFLoader();
+      loader.load(
+        './assets/knight.glb',
+        gltf => {
+          applyLoadedGLBModel(gltf);
+          document.getElementById('preview-caption').innerHTML = 'Đã tự động tải <b>./assets/knight.glb</b> thành công!';
+        },
+        undefined,
+        () => {
+          document.getElementById('glb-status-badge').textContent = '🎮 Dùng mẫu 3D mặc định (hoặc nạp .glb)';
+        }
+      );
+    }
+
+    document.getElementById('glb-file-input').addEventListener('change', e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const loader = new THREE.GLTFLoader();
+        loader.parse(
+          ev.target.result,
+          '',
+          gltf => {
+            applyLoadedGLBModel(gltf);
+            document.getElementById('preview-caption').textContent = `Đang hiển thị tệp: ${file.name}`;
+          },
+          err => {
+            console.error(err);
+            alert('Không thể đọc tệp .glb này. Vui lòng kiểm tra lại tệp xuất từ Meshy AI.');
+          }
+        );
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    function attachHeroToScene(targetScene) {
+      if (!targetScene) return;
+      if (heroContainer.parent) {
+        heroContainer.parent.remove(heroContainer);
+      }
+      if (targetScene === worldScene) {
+        heroContainer.position.copy(heroPos);
+        worldScene.add(heroContainer);
+      } else {
+        heroContainer.position.set(0, 0, 0);
+        previewPivot.add(heroContainer);
+      }
+    }
+
+    function initWorldScene() {
+      const box = document.getElementById('world-canvas-box');
+      const w = box.clientWidth || 820;
+      const h = box.clientHeight || 540;
+
+      worldScene = new THREE.Scene();
+      worldScene.background = new THREE.Color(0x0f1733);
+      worldScene.fog = new THREE.FogExp2(0x0f1733, 0.0085);
+
+      worldCamera = new THREE.PerspectiveCamera(50, w / h, 0.1, 220);
+      worldCamera.position.set(0, 11, 20);
+
+      worldRenderer = new THREE.WebGLRenderer({ antialias: true });
+      worldRenderer.setSize(w, h);
+      worldRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      worldRenderer.shadowMap.enabled = true;
+      box.insertBefore(worldRenderer.domElement, box.firstChild);
+
+      worldScene.add(new THREE.AmbientLight(0xffffff, 0.85));
+      const sun = new THREE.DirectionalLight(0xfffbeb, 1.2);
+      sun.position.set(18, 32, 20);
+      sun.castShadow = true;
+      worldScene.add(sun);
+
+      const ground = new THREE.Mesh(
+        new THREE.CircleGeometry(48, 48),
+        new THREE.MeshStandardMaterial({ color: 0x1a264d, roughness: 0.85 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      worldScene.add(ground);
+
+      const grid = new THREE.GridHelper(80, 24, 0x38bdf8, 0x243463);
+      grid.position.y = 0.02;
+      worldScene.add(grid);
+
+      // Tạo 4 khu vực & quái vật 3D đối mặt người chơi
+      monsterMeshes = [];
+      ZONES.forEach(z => {
+        const pad = new THREE.Mesh(
+          new THREE.CylinderGeometry(4.2, 4.6, 0.3, 28),
+          new THREE.MeshStandardMaterial({ color: z.color, roughness: 0.4, metalness: 0.25 })
+        );
+        pad.position.set(z.x, 0.15, z.z);
+        pad.receiveShadow = true;
+        worldScene.add(pad);
+
+        const mobGroup = new THREE.Group();
+        const body = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(1.55, 0),
+          new THREE.MeshStandardMaterial({ color: z.color, emissive: z.color, emissiveIntensity: 0.25, roughness: 0.35 })
+        );
+        body.position.y = 1.85;
+        body.castShadow = true;
+        mobGroup.add(body);
+
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        eyeL.position.set(-0.45, 2.05, 1.25);
+        const eyeR = eyeL.clone();
+        eyeR.position.x = 0.45;
+        mobGroup.add(eyeL, eyeR);
+
+        mobGroup.position.set(z.x, 0, z.z);
+        worldScene.add(mobGroup);
+        monsterMeshes.push({ zone: z, mesh: mobGroup, body });
+      });
+
+      // Click mặt đất để di chuyển
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      worldRenderer.domElement.addEventListener('pointerdown', e => {
+        if (e.button !== 0) return;
+        const rect = worldRenderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, worldCamera);
+        const hits = raycaster.intersectObject(ground);
+        if (hits.length > 0) {
+          moveTarget = hits[0].point.clone();
+          moveTarget.y = 0;
+        }
+      });
+
+      window.addEventListener('resize', resizeWorldRenderer);
+    }
+
+    function resizeWorldRenderer() {
+      if (!worldRenderer || !worldCamera) return;
+      const box = document.getElementById('world-canvas-box');
+      if (!box || !box.clientWidth) return;
+      worldCamera.aspect = box.clientWidth / box.clientHeight;
+      worldCamera.updateProjectionMatrix();
+      worldRenderer.setSize(box.clientWidth, box.clientHeight);
+    }
+
+    function drawRadar() {
+      const canvas = document.getElementById('radar-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const scale = 1.65;
+
+      ctx.strokeStyle = 'rgba(148,163,184,0.25)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 56, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ZONES.forEach(z => {
+        ctx.fillStyle = '#' + z.color.toString(16).padStart(6, '0');
+        ctx.beginPath();
+        ctx.arc(cx + z.x * scale, cy + z.z * scale, 5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath();
+      ctx.arc(cx + heroPos.x * scale, cy + heroPos.z * scale, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function updateWorldLogic(dt) {
+      if (!inWorld || !worldScene) return;
+
+      let dirX = 0;
+      let dirZ = 0;
+      if (keys['KeyW'] || keys['ArrowUp']) dirZ -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) dirZ += 1;
+      if (keys['KeyA'] || keys['ArrowLeft']) dirX -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) dirX += 1;
+
+      const speed = 10.5;
+      let moving = false;
+
+      if (dirX !== 0 || dirZ !== 0) {
+        moveTarget = null;
+        const len = Math.hypot(dirX, dirZ);
+        heroPos.x += (dirX / len) * speed * dt;
+        heroPos.z += (dirZ / len) * speed * dt;
+        heroContainer.rotation.y = Math.atan2(dirX, dirZ);
+        moving = true;
+      } else if (moveTarget) {
+        const dx = moveTarget.x - heroPos.x;
+        const dz = moveTarget.z - heroPos.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.45) {
+          heroPos.x += (dx / dist) * speed * dt;
+          heroPos.z += (dz / dist) * speed * dt;
+          heroContainer.rotation.y = Math.atan2(dx, dz);
+          moving = true;
+        } else {
+          moveTarget = null;
+        }
+      }
+
+      const maxRadius = 38;
+      const rDist = Math.hypot(heroPos.x, heroPos.z);
+      if (rDist > maxRadius) {
+        heroPos.x = (heroPos.x / rDist) * maxRadius;
+        heroPos.z = (heroPos.z / rDist) * maxRadius;
+      }
+
+      if ((keys['Space']) && heroPos.y <= 0.01) {
+        velocityY = 8.5;
+      }
+      velocityY -= 22 * dt;
+      heroPos.y += velocityY * dt;
+      if (heroPos.y <= 0) {
+        heroPos.y = 0;
+        velocityY = 0;
+      }
+
+      heroContainer.position.copy(heroPos);
+      setHeroMovementAnimation(moving);
+
+      // Quái vật 3D lơ lửng và xoay mặt đối diện người chơi khi lại gần
+      nearestZone = null;
+      let minMobDist = 999;
+
+      monsterMeshes.forEach((m, idx) => {
+        m.body.position.y = 1.85 + Math.sin(performance.now() * 0.004 + idx) * 0.22;
+        const dx = heroPos.x - m.mesh.position.x;
+        const dz = heroPos.z - m.mesh.position.z;
+        const d = Math.hypot(dx, dz);
+        if (d < 12) {
+          m.mesh.rotation.y = Math.atan2(dx, dz);
+        }
+        if (d < minMobDist) {
+          minMobDist = d;
+          nearestZone = m.zone;
+        }
+      });
+
+      const banner = document.getElementById('zone-banner');
+      const targetLabel = document.getElementById('target-monster-label');
+      if (nearestZone && minMobDist < 9.5) {
+        banner.textContent = `📍 Khu vực: ${nearestZone.name} (${nearestZone.subject})`;
+        targetLabel.innerHTML = `👾 Đang đối mặt <b>${nearestZone.monster}</b> (HP: ${nearestZone.hp}) — Nhấn <b>E</b> để chiến đấu!`;
+      } else {
+        banner.textContent = '📍 Quảng Trường Trung Tâm — 4 đảo môn học đang chờ chinh phục';
+        targetLabel.textContent = '👾 Tiến lại gần quái vật ở 4 khu vực môn học và nhấn E (hoặc bấm Khiêu chiến)';
+      }
+
+      worldCamera.position.lerp(new THREE.Vector3(heroPos.x, heroPos.y + 11.5, heroPos.z + 18.5), 0.1);
+      worldCamera.lookAt(heroPos.x, heroPos.y + 1.5, heroPos.z - 2);
+      drawRadar();
+    }
+
+    // BATTLE SYSTEM
+    let battleState = {
+      active: false,
+      zone: null,
+      heroHp: 120,
+      heroMaxHp: 120,
+      enemyHp: 100,
+      enemyMaxHp: 100,
+      qIndex: 0,
+      answeredCurrent: false
+    };
+
+    function startBattleWithNearest() {
+      const zone = (nearestZone && Math.hypot(heroPos.x - nearestZone.x, heroPos.z - nearestZone.z) < 13)
+        ? nearestZone
+        : ZONES[0];
+
+      const st = getTotalStats();
+      battleState = {
+        active: true,
+        zone,
+        heroHp: st.hp,
+        heroMaxHp: st.hp,
+        enemyHp: zone.hp,
+        enemyMaxHp: zone.hp,
+        qIndex: 0,
+        answeredCurrent: false
+      };
+
+      document.getElementById('battle-title').textContent = `⚔️ Đấu Trường ${zone.name} (${zone.subject})`;
+      document.getElementById('b-hero-icon').textContent = st.cls.icon;
+      document.getElementById('b-hero-name').textContent = state.name;
+      document.getElementById('b-enemy-icon').textContent = zone.icon;
+      document.getElementById('b-enemy-name').textContent = zone.monster;
+      document.getElementById('battle-modal').classList.add('active');
+      loadBattleQuestion();
+      renderBattleBars();
+    }
+
+    function closeBattle() {
+      battleState.active = false;
+      document.getElementById('battle-modal').classList.remove('active');
+    }
+
+    function renderBattleBars() {
+      document.getElementById('b-hero-hp-text').textContent = `${Math.max(0, battleState.heroHp)}/${battleState.heroMaxHp}`;
+      document.getElementById('b-enemy-hp-text').textContent = `${Math.max(0, battleState.enemyHp)}/${battleState.enemyMaxHp}`;
+      document.getElementById('b-hero-hp-bar').style.width = Math.max(0, Math.round((battleState.heroHp / battleState.heroMaxHp) * 100)) + '%';
+      document.getElementById('b-enemy-hp-bar').style.width = Math.max(0, Math.round((battleState.enemyHp / battleState.enemyMaxHp) * 100)) + '%';
+      document.getElementById('b-combo-badge').textContent = `🔥 Combo x${state.combo}`;
+    }
+
+    function loadBattleQuestion() {
+      const pool = state.questions.filter(q => q.subject === battleState.zone.subject);
+      const list = pool.length > 0 ? pool : state.questions;
+      const qObj = list[battleState.qIndex % list.length];
+      battleState.answeredCurrent = false;
+
+      document.getElementById('b-question-text').textContent = qObj.q;
+      document.getElementById('btn-next-q').style.display = 'none';
+      const expBox = document.getElementById('b-explain');
+      expBox.classList.remove('active');
+      expBox.textContent = '';
+
+      const optsBox = document.getElementById('b-options');
+      optsBox.innerHTML = qObj.options.map((opt, idx) => `
+        <button class="opt-btn" onclick="submitAnswer(${idx}, ${qObj.correct}, '${encodeURIComponent(qObj.explain)}')">
+          <b>${['A', 'B', 'C', 'D'][idx]}.</b> ${opt}
+        </button>
+      `).join('');
+    }
+
+    function submitAnswer(chosenIdx, correctIdx, encodedExplain) {
+      if (battleState.answeredCurrent) return;
+      battleState.answeredCurrent = true;
+      const explain = decodeURIComponent(encodedExplain);
+      const st = getTotalStats();
+      const expBox = document.getElementById('b-explain');
+
+      if (chosenIdx === correctIdx) {
+        state.combo += 1;
+        const comboMult = state.combo >= 3 ? 1.5 : 1;
+        const dmg = Math.round(st.atk * comboMult);
+        battleState.enemyHp = Math.max(0, battleState.enemyHp - dmg);
+        const reward = gainExpAndGold(25, 35);
+        expBox.textContent = `✅ Chính xác! Bạn gây ${dmg} sát thương, nhận +${reward.finalExp} EXP và +${reward.finalGold} Xu. Mẹo: ${explain}`;
+      } else {
+        state.combo = 0;
+        const mobDmg = 22;
+        battleState.heroHp = Math.max(0, battleState.heroHp - mobDmg);
+        expBox.textContent = `❌ Chưa đúng! Quái vật phản công gây ${mobDmg} HP. Kiến thức cốt lõi: ${explain}`;
+      }
+
+      expBox.classList.add('active');
+      renderBattleBars();
+      updateHUD();
+
+      if (battleState.enemyHp <= 0) {
+        state.wins += 1;
+        const winReward = gainExpAndGold(battleState.zone.rewardExp, battleState.zone.rewardGold);
+        alert(`🎉 Chiến thắng ${battleState.zone.monster}! Bạn nhận thêm +${winReward.finalExp} EXP và +${winReward.finalGold} Xu.`);
+        closeBattle();
+        return;
+      }
+
+      if (battleState.heroHp <= 0) {
+        alert('💫 Nhân vật của bạn tạm hết HP trong trận này. Hãy hồi máu hoặc thử lại nhé!');
+        closeBattle();
+        return;
+      }
+
+      document.getElementById('btn-next-q').style.display = 'inline-flex';
+    }
+
+    function nextBattleQuestion() {
+      battleState.qIndex += 1;
+      loadBattleQuestion();
+    }
+
+    function useFiftyFifty() {
+      if (battleState.answeredCurrent) return;
+      if (state.gold < 20) {
+        alert('Cần 20 Xu để dùng kỹ năng loại 2 đáp án sai.');
+        return;
+      }
+      state.gold -= 20;
+      updateHUD();
+      const pool = state.questions.filter(q => q.subject === battleState.zone.subject);
+      const list = pool.length > 0 ? pool : state.questions;
+      const qObj = list[battleState.qIndex % list.length];
+      const buttons = [...document.querySelectorAll('#b-options .opt-btn')];
+      let removed = 0;
+      buttons.forEach((btn, idx) => {
+        if (idx !== qObj.correct && removed < 2) {
+          btn.disabled = true;
+          btn.style.opacity = '0.35';
+          removed += 1;
+        }
+      });
+    }
+
+    function useHealPotion() {
+      if (state.gold < 25) {
+        alert('Cần 25 Xu để dùng bình hồi 35 HP.');
+        return;
+      }
+      state.gold -= 25;
+      battleState.heroHp = Math.min(battleState.heroMaxHp, battleState.heroHp + 35);
+      renderBattleBars();
+      updateHUD();
+    }
+
+    window.addEventListener('keydown', e => {
+      keys[e.code] = true;
+      if (e.code === 'KeyE' && inWorld && !battleState.active) {
+        startBattleWithNearest();
+      }
+    });
+    window.addEventListener('keyup', e => {
+      keys[e.code] = false;
+    });
+
+    const clock = new THREE.Clock();
+    function animateLoop() {
+      requestAnimationFrame(animateLoop);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      if (glbMixer) glbMixer.update(dt);
+
+      if (!inWorld) {
+        if (previewPivot && !isDraggingPreview) {
+          previewPivot.rotation.y += 0.35 * dt;
+        }
+        if (previewRenderer && previewScene && previewCamera) {
+          previewRenderer.render(previewScene, previewCamera);
+        }
+      } else {
+        updateWorldLogic(dt);
+        if (worldRenderer && worldScene && worldCamera) {
+          worldRenderer.render(worldScene, worldCamera);
+        }
+      }
+    }
+
+    renderClassCards();
+    initPreviewScene();
+    initWorldScene();
+    updateHUD();
+    animateLoop();
+  </script>
+</body>
+</html>
