@@ -649,8 +649,8 @@
       <button class="btn btn-sm btn-violet" onclick="document.getElementById('glb-file-input').click()">
         📂 Nạp Nhân Vật 3D (.glb)
       </button>
-      <button class="btn btn-sm" onclick="rotateLoadedModel('pitch')" title="Xoay dựng đứng mô hình">↕ Dựng đứng</button>
-      <button class="btn btn-sm" onclick="rotateLoadedModel('yaw')" title="Xoay hướng mặt nhân vật">🔄 Xoay mặt</button>
+      <button class="btn btn-sm" onclick="rotateLoadedModel('pitch')" title="Xoay trục X thêm 90 độ">↕ Xoay X +90°</button>
+      <button class="btn btn-sm" onclick="rotateLoadedModel('yaw')" title="Xoay trục Y thêm 90 độ">🔄 Xoay Y +90°</button>
       <button class="btn btn-sm btn-gold" onclick="openGate()">🏠 Cổng Khởi Hành</button>
     </div>
     <input type="file" id="glb-file-input" accept=".glb,.gltf" style="display:none" />
@@ -668,12 +668,12 @@
       <div class="card">
         <div class="card-title">
           <span>🎭 Sân Khấu Nhân Vật 3D</span>
-          <span id="glb-status-badge" class="hud-pill" style="font-size:0.76rem;">Đang kiểm tra ./assets/knight.glb...</span>
+          <span id="glb-status-badge" class="hud-pill" style="font-size:0.76rem;">Đang tải ./assets/knight.glb...</span>
         </div>
 
         <div id="preview-stage" class="preview-stage">
           <div class="stage-overlay-note">
-            <span id="preview-caption">Tự động căn chuẩn chiều cao & dựng đứng <code>./assets/knight.glb</code>.</span>
+            <span id="preview-caption">Tự động căn chuẩn kích thước & chống lật khung xương Mixamo.</span>
             <span>Kéo chuột để xoay góc nhìn</span>
           </div>
         </div>
@@ -682,8 +682,8 @@
           <button class="btn btn-violet btn-sm" onclick="document.getElementById('glb-file-input').click()">
             📂 Chọn tệp .glb từ máy tính
           </button>
-          <button class="btn btn-sm" onclick="rotateLoadedModel('pitch')">↕ Dựng đứng (X -90°)</button>
-          <button class="btn btn-sm" onclick="rotateLoadedModel('yaw')">🔄 Xoay mặt (Y +90°)</button>
+          <button class="btn btn-sm" onclick="rotateLoadedModel('pitch')">↕ Xoay X +90°</button>
+          <button class="btn btn-sm" onclick="rotateLoadedModel('yaw')">🔄 Xoay Y +90°</button>
           <button class="btn btn-sm" onclick="resetModelTransform()">📐 Căn lại chuẩn</button>
         </div>
       </div>
@@ -737,7 +737,7 @@
                   👾 Tiến lại gần quái vật ở 4 khu vực môn học và nhấn E (hoặc bấm Khiêu chiến)
                 </div>
                 <div style="font-size:0.78rem; color:#cbd5e1;">
-                  Phím: <b>WASD / Mũi tên</b> di chuyển • <b>Space</b> nhảy • <b>E</b> đấu quái • <b>Kéo chuột phải</b> xoay camera
+                  Phím: <b>WASD / Mũi tên</b> di chuyển • <b>Space</b> nhảy • <b>E</b> đấu quái
                 </div>
               </div>
               <button id="btn-fight-near" class="btn btn-coral" onclick="startBattleWithNearest()">
@@ -1262,7 +1262,7 @@
     let previewScene, previewCamera, previewRenderer, previewPivot;
     let worldScene, worldCamera, worldRenderer;
     let heroContainer = new THREE.Group();
-    let heroModelHolder = new THREE.Group(); // Chứa mô hình thật sau khi dựng đứng + chuẩn hóa kích thước
+    let heroModelHolder = new THREE.Group();
     heroContainer.add(heroModelHolder);
 
     let proceduralHeroGroup = null;
@@ -1386,40 +1386,71 @@
       tryAutoLoadOnlineGLB();
     }
 
-    // Dựng thẳng & ép mô hình .glb về đúng chiều cao ~2.1 đơn vị, chân chạm y = 0
-    function normalizeUprightAndScale(nodeObj, targetHeight) {
-      nodeObj.position.set(0, 0, 0);
-      nodeObj.scale.set(1, 1, 1);
-      nodeObj.rotation.set(0, 0, 0);
-      nodeObj.updateMatrixWorld(true);
+    // Dựng thẳng & ép kích thước dựa trên khung bao lưới (Mesh) để tránh lỗi SkinnedMesh Mixamo
+    function fitModelToStand(wrapper, targetHeight) {
+      wrapper.position.set(0, 0, 0);
+      wrapper.scale.set(1, 1, 1);
+      wrapper.rotation.set(0, 0, 0);
+      wrapper.updateMatrixWorld(true);
 
-      // Meshy / Mixamo thường xuất mô hình nằm ngang hoặc theo trục Z
-      const box0 = new THREE.Box3().setFromObject(nodeObj);
-      const size0 = new THREE.Vector3();
-      box0.getSize(size0);
+      const meshBox = new THREE.Box3();
+      wrapper.traverse(child => {
+        if (child.isMesh && child.geometry) {
+          child.geometry.computeBoundingBox();
+          const b = child.geometry.boundingBox.clone();
+          b.applyMatrix4(child.matrixWorld);
+          meshBox.union(b);
+        }
+      });
 
-      // Nếu chiều sâu (Z) hoặc chiều ngang (X) lớn hơn chiều cao (Y), xoay dựng đứng
-      if (size0.z > size0.y * 1.1 || size0.x > size0.y * 1.35) {
-        nodeObj.rotation.x = -Math.PI / 2;
-        nodeObj.updateMatrixWorld(true);
+      if (meshBox.isEmpty()) {
+        meshBox.setFromObject(wrapper);
       }
 
-      const box1 = new THREE.Box3().setFromObject(nodeObj);
-      const size1 = new THREE.Vector3();
-      box1.getSize(size1);
-      const heightNow = Math.max(size1.y, size1.x, size1.z, 0.001);
-      const ratio = targetHeight / heightNow;
-      nodeObj.scale.multiplyScalar(ratio);
-      nodeObj.updateMatrixWorld(true);
+      const size0 = new THREE.Vector3();
+      meshBox.getSize(size0);
 
-      const box2 = new THREE.Box3().setFromObject(nodeObj);
-      const center2 = new THREE.Vector3();
-      box2.getCenter(center2);
+      // Nếu mô hình nằm ngang (chiều Z hoặc X lớn hơn chiều Y đáng kể) thì xoay dựng đứng
+      if (size0.z > size0.y * 1.15) {
+        wrapper.rotation.x = -Math.PI / 2;
+        wrapper.updateMatrixWorld(true);
+      }
 
-      nodeObj.position.x -= center2.x;
-      nodeObj.position.z -= center2.z;
-      nodeObj.position.y -= box2.min.y;
-      nodeObj.updateMatrixWorld(true);
+      const boxAfterRot = new THREE.Box3();
+      wrapper.traverse(child => {
+        if (child.isMesh && child.geometry) {
+          child.geometry.computeBoundingBox();
+          const b = child.geometry.boundingBox.clone();
+          b.applyMatrix4(child.matrixWorld);
+          boxAfterRot.union(b);
+        }
+      });
+      if (boxAfterRot.isEmpty()) boxAfterRot.setFromObject(wrapper);
+
+      const sizeRot = new THREE.Vector3();
+      boxAfterRot.getSize(sizeRot);
+      const currentSpan = Math.max(sizeRot.y, sizeRot.x, sizeRot.z, 0.001);
+      const scaleVal = targetHeight / currentSpan;
+      wrapper.scale.multiplyScalar(scaleVal);
+      wrapper.updateMatrixWorld(true);
+
+      const finalBox = new THREE.Box3();
+      wrapper.traverse(child => {
+        if (child.isMesh && child.geometry) {
+          child.geometry.computeBoundingBox();
+          const b = child.geometry.boundingBox.clone();
+          b.applyMatrix4(child.matrixWorld);
+          finalBox.union(b);
+        }
+      });
+      if (finalBox.isEmpty()) finalBox.setFromObject(wrapper);
+
+      const finalCenter = new THREE.Vector3();
+      finalBox.getCenter(finalCenter);
+      wrapper.position.x -= finalCenter.x;
+      wrapper.position.z -= finalCenter.z;
+      wrapper.position.y -= finalBox.min.y;
+      wrapper.updateMatrixWorld(true);
     }
 
     function applyLoadedGLBModel(gltf) {
@@ -1440,7 +1471,7 @@
 
       const wrapper = new THREE.Group();
       wrapper.add(model);
-      normalizeUprightAndScale(wrapper, 2.1);
+      fitModelToStand(wrapper, 2.1);
 
       customGLBRoot = wrapper;
       heroModelHolder.add(customGLBRoot);
@@ -1493,7 +1524,7 @@
 
     function resetModelTransform() {
       if (customGLBRoot) {
-        normalizeUprightAndScale(customGLBRoot, 2.1);
+        fitModelToStand(customGLBRoot, 2.1);
       }
       if (proceduralHeroGroup) {
         proceduralHeroGroup.rotation.set(0, 0, 0);
@@ -1511,7 +1542,7 @@
         './assets/knight.glb',
         gltf => {
           applyLoadedGLBModel(gltf);
-          document.getElementById('preview-caption').innerHTML = 'Đã tự động dựng đứng & căn chuẩn <b>./assets/knight.glb</b>!';
+          document.getElementById('preview-caption').innerHTML = 'Đã tự động căn chuẩn <b>./assets/knight.glb</b>!';
         },
         undefined,
         () => {
