@@ -40,7 +40,6 @@
       overflow-x: hidden;
     }
 
-    /* Top HUD */
     .top-hud {
       position: sticky;
       top: 0;
@@ -170,7 +169,6 @@
       border-radius: 10px;
     }
 
-    /* Navigation tabs inside world */
     .nav-bar {
       display: none;
       flex-wrap: wrap;
@@ -207,7 +205,6 @@
       padding: 16px 18px 36px;
     }
 
-    /* Screen 1: Cổng Khởi Hành */
     #screen-gate {
       display: grid;
       grid-template-columns: minmax(320px, 1.05fr) minmax(320px, 1fr);
@@ -332,7 +329,6 @@
       line-height: 1.35;
     }
 
-    /* World 3D Screen */
     #screen-world {
       display: none;
     }
@@ -436,7 +432,6 @@
       font-size: 0.83rem;
     }
 
-    /* Shop & Sub-views */
     .subview {
       display: none;
     }
@@ -488,7 +483,6 @@
     .r-rare { background: rgba(59, 130, 246, 0.25); color: #93c5fd; }
     .r-epic { background: rgba(168, 85, 247, 0.28); color: #e9d5ff; }
 
-    /* Battle Modal */
     .battle-modal {
       position: fixed;
       inset: 0;
@@ -639,7 +633,6 @@
   </style>
 </head>
 <body>
-  <!-- TOP HUD -->
   <header class="top-hud">
     <div class="hud-group">
       <div class="brand-badge">🏙️ THÀNH PHỐ TRI THỨC 3D</div>
@@ -663,7 +656,6 @@
     <input type="file" id="glb-file-input" accept=".glb,.gltf" style="display:none" />
   </header>
 
-  <!-- NAVIGATION BAR WHEN IN WORLD -->
   <nav id="main-nav" class="nav-bar">
     <button class="nav-tab active" data-view="world" onclick="switchView('world')">🗺️ Không Gian 3D</button>
     <button class="nav-tab" data-view="shop" onclick="switchView('shop')">🛡️ Cửa Hàng 6 Trang Bị</button>
@@ -672,7 +664,6 @@
   </nav>
 
   <main class="container">
-    <!-- MÀN HÌNH 1: CỔNG KHỞ HÀNH -->
     <section id="screen-gate">
       <div class="card">
         <div class="card-title">
@@ -682,7 +673,7 @@
 
         <div id="preview-stage" class="preview-stage">
           <div class="stage-overlay-note">
-            <span id="preview-caption">Mặc định tự tải <code>./assets/knight.glb</code> khi chạy online hoặc bấm Nạp .glb từ máy.</span>
+            <span id="preview-caption">Tự động căn chuẩn chiều cao & dựng đứng <code>./assets/knight.glb</code>.</span>
             <span>Kéo chuột để xoay góc nhìn</span>
           </div>
         </div>
@@ -728,7 +719,6 @@
       </div>
     </section>
 
-    <!-- MÀN HÌNH 2: KHÔNG GIAN GIẢ LẬP 3D -->
     <section id="screen-world" class="subview">
       <div class="world-layout">
         <div class="card" style="padding:12px;">
@@ -774,7 +764,6 @@
       </div>
     </section>
 
-    <!-- MÀN HÌNH 3: CỬA HÀNG 6 TRANG BỊ -->
     <section id="screen-shop" class="subview">
       <div class="card" style="margin-bottom:14px;">
         <div class="card-title">
@@ -793,7 +782,6 @@
       </div>
     </section>
 
-    <!-- MÀN HÌNH 4: BẢNG XẾP HẠNG -->
     <section id="screen-leaderboard" class="subview">
       <div class="card">
         <div class="card-title"><span>🏆 Bảng Xếp Hạng Chiến Binh Tri Thức</span></div>
@@ -813,7 +801,6 @@
       </div>
     </section>
 
-    <!-- MÀN HÌNH 5: GÓC GIÁO VIÊN -->
     <section id="screen-teacher" class="subview">
       <div class="card" style="margin-bottom:14px;">
         <div class="card-title"><span>👩‍🏫 Góc Giáo Viên — Thêm Câu Hỏi Chiến Đấu</span></div>
@@ -865,7 +852,6 @@
     </section>
   </main>
 
-  <!-- BATTLE MODAL -->
   <div id="battle-modal" class="battle-modal">
     <div class="battle-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -1086,7 +1072,6 @@
       }
     }
 
-    // 6 Equipment Slots & Shop
     const SLOTS = ['Nón', 'Áo', 'Quần', 'Giày', 'Dây chuyền', 'Nhẫn'];
 
     function renderEquippedSlots() {
@@ -1236,7 +1221,6 @@
       `).join('');
     }
 
-    // Teacher Bank
     function addTeacherQuestion() {
       const subject = document.getElementById('q-subject').value;
       const q = document.getElementById('q-text').value.trim();
@@ -1276,8 +1260,11 @@
 
     // THREE.JS PREVIEW & 3D WORLD
     let previewScene, previewCamera, previewRenderer, previewPivot;
-    let worldScene, worldCamera, worldRenderer, worldPivot;
+    let worldScene, worldCamera, worldRenderer;
     let heroContainer = new THREE.Group();
+    let heroModelHolder = new THREE.Group(); // Chứa mô hình thật sau khi dựng đứng + chuẩn hóa kích thước
+    heroContainer.add(heroModelHolder);
+
     let proceduralHeroGroup = null;
     let customGLBRoot = null;
     let glbMixer = null;
@@ -1345,8 +1332,8 @@
 
       previewScene = new THREE.Scene();
       previewCamera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
-      previewCamera.position.set(0, 2.4, 6.2);
-      previewCamera.lookAt(0, 1.45, 0);
+      previewCamera.position.set(0, 2.2, 6.2);
+      previewCamera.lookAt(0, 1.2, 0);
 
       previewRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
       previewRenderer.setSize(w, h);
@@ -1354,8 +1341,8 @@
       previewRenderer.shadowMap.enabled = true;
       box.insertBefore(previewRenderer.domElement, box.firstChild);
 
-      previewScene.add(new THREE.AmbientLight(0xffffff, 0.95));
-      const dir = new THREE.DirectionalLight(0xfff7ed, 1.25);
+      previewScene.add(new THREE.AmbientLight(0xffffff, 1.0));
+      const dir = new THREE.DirectionalLight(0xfff7ed, 1.3);
       dir.position.set(4, 8, 6);
       dir.castShadow = true;
       previewScene.add(dir);
@@ -1381,7 +1368,7 @@
 
       const cls = CLASSES.find(c => c.id === state.classId) || CLASSES[0];
       proceduralHeroGroup = buildProceduralHero(cls.color);
-      heroContainer.add(proceduralHeroGroup);
+      heroModelHolder.add(proceduralHeroGroup);
       previewPivot.add(heroContainer);
 
       box.addEventListener('pointerdown', e => {
@@ -1399,9 +1386,45 @@
       tryAutoLoadOnlineGLB();
     }
 
+    // Dựng thẳng & ép mô hình .glb về đúng chiều cao ~2.1 đơn vị, chân chạm y = 0
+    function normalizeUprightAndScale(nodeObj, targetHeight) {
+      nodeObj.position.set(0, 0, 0);
+      nodeObj.scale.set(1, 1, 1);
+      nodeObj.rotation.set(0, 0, 0);
+      nodeObj.updateMatrixWorld(true);
+
+      // Meshy / Mixamo thường xuất mô hình nằm ngang hoặc theo trục Z
+      const box0 = new THREE.Box3().setFromObject(nodeObj);
+      const size0 = new THREE.Vector3();
+      box0.getSize(size0);
+
+      // Nếu chiều sâu (Z) hoặc chiều ngang (X) lớn hơn chiều cao (Y), xoay dựng đứng
+      if (size0.z > size0.y * 1.1 || size0.x > size0.y * 1.35) {
+        nodeObj.rotation.x = -Math.PI / 2;
+        nodeObj.updateMatrixWorld(true);
+      }
+
+      const box1 = new THREE.Box3().setFromObject(nodeObj);
+      const size1 = new THREE.Vector3();
+      box1.getSize(size1);
+      const heightNow = Math.max(size1.y, size1.x, size1.z, 0.001);
+      const ratio = targetHeight / heightNow;
+      nodeObj.scale.multiplyScalar(ratio);
+      nodeObj.updateMatrixWorld(true);
+
+      const box2 = new THREE.Box3().setFromObject(nodeObj);
+      const center2 = new THREE.Vector3();
+      box2.getCenter(center2);
+
+      nodeObj.position.x -= center2.x;
+      nodeObj.position.z -= center2.z;
+      nodeObj.position.y -= box2.min.y;
+      nodeObj.updateMatrixWorld(true);
+    }
+
     function applyLoadedGLBModel(gltf) {
       if (customGLBRoot) {
-        heroContainer.remove(customGLBRoot);
+        heroModelHolder.remove(customGLBRoot);
       }
       if (proceduralHeroGroup) {
         proceduralHeroGroup.visible = false;
@@ -1417,37 +1440,10 @@
 
       const wrapper = new THREE.Group();
       wrapper.add(model);
-
-      // Tự động nhận diện nếu mô hình bị nằm ngang do Z-up
-      const rawBox = new THREE.Box3().setFromObject(wrapper);
-      const rawSize = new THREE.Vector3();
-      rawBox.getSize(rawSize);
-      if (rawSize.z > rawSize.y * 1.15 && rawSize.y < 1.0) {
-        model.rotation.x = -Math.PI / 2;
-      }
-
-      // Chuẩn hóa chiều cao khoảng ~2.4 đơn vị và đặt chân chạm y = 0
-      wrapper.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(wrapper);
-      const size = new THREE.Vector3();
-      const center = new THREE.Vector3();
-      box.getSize(size);
-      box.getCenter(center);
-
-      const maxDim = Math.max(size.x, size.y, size.z) || 1;
-      const scaleFactor = 2.35 / maxDim;
-      wrapper.scale.multiplyScalar(scaleFactor);
-
-      wrapper.updateMatrixWorld(true);
-      const scaledBox = new THREE.Box3().setFromObject(wrapper);
-      const scaledCenter = new THREE.Vector3();
-      scaledBox.getCenter(scaledCenter);
-      wrapper.position.x -= scaledCenter.x;
-      wrapper.position.z -= scaledCenter.z;
-      wrapper.position.y -= scaledBox.min.y;
+      normalizeUprightAndScale(wrapper, 2.1);
 
       customGLBRoot = wrapper;
-      heroContainer.add(customGLBRoot);
+      heroModelHolder.add(customGLBRoot);
 
       glbActions = {};
       activeActionName = '';
@@ -1497,7 +1493,7 @@
 
     function resetModelTransform() {
       if (customGLBRoot) {
-        customGLBRoot.rotation.set(0, 0, 0);
+        normalizeUprightAndScale(customGLBRoot, 2.1);
       }
       if (proceduralHeroGroup) {
         proceduralHeroGroup.rotation.set(0, 0, 0);
@@ -1515,7 +1511,7 @@
         './assets/knight.glb',
         gltf => {
           applyLoadedGLBModel(gltf);
-          document.getElementById('preview-caption').innerHTML = 'Đã tự động tải <b>./assets/knight.glb</b> thành công!';
+          document.getElementById('preview-caption').innerHTML = 'Đã tự động dựng đứng & căn chuẩn <b>./assets/knight.glb</b>!';
         },
         undefined,
         () => {
@@ -1596,7 +1592,6 @@
       grid.position.y = 0.02;
       worldScene.add(grid);
 
-      // Tạo 4 khu vực & quái vật 3D đối mặt người chơi
       monsterMeshes = [];
       ZONES.forEach(z => {
         const pad = new THREE.Mesh(
@@ -1627,7 +1622,6 @@
         monsterMeshes.push({ zone: z, mesh: mobGroup, body });
       });
 
-      // Click mặt đất để di chuyển
       const raycaster = new THREE.Raycaster();
       const pointer = new THREE.Vector2();
       worldRenderer.domElement.addEventListener('pointerdown', e => {
@@ -1737,7 +1731,6 @@
       heroContainer.position.copy(heroPos);
       setHeroMovementAnimation(moving);
 
-      // Quái vật 3D lơ lửng và xoay mặt đối diện người chơi khi lại gần
       nearestZone = null;
       let minMobDist = 999;
 
@@ -1770,7 +1763,6 @@
       drawRadar();
     }
 
-    // BATTLE SYSTEM
     let battleState = {
       active: false,
       zone: null,
